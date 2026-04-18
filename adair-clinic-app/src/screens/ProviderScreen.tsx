@@ -49,7 +49,7 @@ export function ProviderScreen({ navigation }: Props) {
               This workspace is limited to clinic staff. Sign in with a provider account, or return to the home
               screen.
             </Text>
-            <Pressable style={styles.deniedBtn} onPress={() => navigation.navigate('AccountAuth')}>
+            <Pressable style={styles.deniedBtn} onPress={() => navigation.navigate('AccountAuth', {})}>
               <Text style={styles.deniedBtnText}>Staff sign in</Text>
             </Pressable>
             <Pressable style={styles.home} onPress={() => navigation.navigate('Home')}>

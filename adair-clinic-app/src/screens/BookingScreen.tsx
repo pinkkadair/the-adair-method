@@ -242,7 +242,7 @@ export function BookingScreen({ navigation }: Props) {
                   if (!isAuthenticated) {
                     Alert.alert('Sign in required', 'Sign in to send a visit request to the clinic.', [
                       { text: 'Cancel', style: 'cancel' },
-                      { text: 'Sign in', onPress: () => navigation.navigate('AccountAuth') },
+                      { text: 'Sign in', onPress: () => navigation.navigate('AccountAuth', {}) },
                     ]);
                     return;
                   }

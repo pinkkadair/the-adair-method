@@ -3,22 +3,39 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
-async function main() {
-  const providerEmail = 'provider@adairclinic.com';
-  const existingProvider = await prisma.user.findUnique({ where: { email: providerEmail } });
-  if (existingProvider) {
-    return;
-  }
+const DEMO_USERS = [
+  {
+    email: 'provider@adairclinic.com',
+    password: 'ProviderPass123!',
+    fullName: 'Clinic Provider',
+    role: 'PROVIDER' as const,
+  },
+  {
+    email: 'patient@adairclinic.com',
+    password: 'PatientPass123!',
+    fullName: 'Demo Patient',
+    role: 'PATIENT' as const,
+  },
+];
 
-  const hashedPassword = await bcrypt.hash('ProviderPass123!', 12);
-  await prisma.user.create({
-    data: {
-      email: providerEmail,
-      passwordHash: hashedPassword,
-      fullName: 'Clinic Provider',
-      role: 'PROVIDER',
-    },
-  });
+async function main() {
+  for (const u of DEMO_USERS) {
+    const hashedPassword = await bcrypt.hash(u.password, 12);
+    await prisma.user.upsert({
+      where: { email: u.email },
+      create: {
+        email: u.email,
+        passwordHash: hashedPassword,
+        fullName: u.fullName,
+        role: u.role,
+      },
+      update: {
+        passwordHash: hashedPassword,
+        fullName: u.fullName,
+        role: u.role,
+      },
+    });
+  }
 }
 
 main()

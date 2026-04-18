@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { OrganKey } from '../data/organInfo';
 import { ORGAN_INFO } from '../data/organInfo';
+import { parseSimulatedDemoRole } from '../config/simulatedDemo';
 import { apiRequest } from '../lib/apiClient';
 import { loadSession } from '../lib/secureSessionStore';
 import { calculateScores, type ScoreResult } from '../lib/scoring';
@@ -125,7 +126,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const syncLatestAssessment = useCallback(async () => {
     const session = await loadSession();
-    if (!session?.accessToken) return;
+    const allowDemoSync = parseSimulatedDemoRole() && !session?.accessToken;
+    if (!session?.accessToken && !allowDemoSync) return;
 
     const hasFullQuestionnaireData = Object.keys(fullResponses).length > 0;
     const hasScreenerData = Object.keys(screenerResponses).length > 0;

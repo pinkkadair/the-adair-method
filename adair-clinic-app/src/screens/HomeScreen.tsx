@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HormoneNetworkDiagram } from '../components/HormoneNetworkDiagram';
 import { MeshBackground } from '../components/MeshBackground';
+import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../navigation/types';
 import { fonts } from '../theme/typography';
 import { palette, spacing } from '../theme/tokens';
@@ -28,6 +29,17 @@ const PILLARS = [
 ];
 
 export function HomeScreen({ navigation }: Props) {
+  const { isAuthenticated, userRole } = useAuth();
+  const canOpenPortal = isAuthenticated && userRole === 'PATIENT';
+
+  const onPressPortal = () => {
+    if (canOpenPortal) {
+      navigation.navigate('Portal');
+    } else {
+      navigation.navigate('AccountAuth', { returnTo: 'Portal' });
+    }
+  };
+
   return (
     <View style={styles.root}>
       <MeshBackground />
@@ -35,13 +47,13 @@ export function HomeScreen({ navigation }: Props) {
         <View style={styles.topBar}>
           <Text style={styles.brand}>The Adair Method</Text>
           <View style={styles.topLinks}>
-            <Pressable onPress={() => navigation.navigate('Portal')} hitSlop={8}>
+            <Pressable onPress={onPressPortal} hitSlop={8}>
               <Text style={styles.link}>Portal</Text>
             </Pressable>
             <Pressable onPress={() => navigation.navigate('Provider')} hitSlop={8}>
               <Text style={styles.link}>Provider</Text>
             </Pressable>
-            <Pressable onPress={() => navigation.navigate('AccountAuth')} hitSlop={8}>
+            <Pressable onPress={() => navigation.navigate('AccountAuth', {})} hitSlop={8}>
               <Text style={styles.link}>Sign in</Text>
             </Pressable>
           </View>
@@ -52,9 +64,14 @@ export function HomeScreen({ navigation }: Props) {
             The first precision hormone health system designed for the female body — care at Adair Clinic.
           </Text>
 
-          <View style={styles.networkBlock}>
-            <HormoneNetworkDiagram />
-            <Text style={styles.networkCaption}>Hormone network</Text>
+          <View style={styles.networkSection}>
+            <Text style={styles.networkKicker}>How your hormones connect</Text>
+            <Text style={styles.networkLead}>
+              Each gold ring is a hormone. Tap one to see how it signals to organs and systems across the body.
+            </Text>
+            <View style={styles.networkBlock}>
+              <HormoneNetworkDiagram />
+            </View>
           </View>
 
           {PILLARS.map((pillar) => (
@@ -142,17 +159,30 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
     marginBottom: spacing.lg,
   },
+  networkSection: {
+    marginVertical: spacing.lg,
+    width: '100%',
+  },
+  networkKicker: {
+    fontFamily: fonts.displaySemi,
+    fontSize: 22,
+    lineHeight: 28,
+    color: palette.cream,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  networkLead: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 24,
+    color: palette.creamMuted,
+    textAlign: 'center',
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.xs,
+  },
   networkBlock: {
     alignItems: 'center',
-    marginVertical: spacing.lg,
-  },
-  networkCaption: {
-    fontFamily: fonts.bodyMedium,
-    fontSize: 13,
-    color: 'rgba(249,237,232,0.45)',
-    marginTop: spacing.sm,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
+    width: '100%',
   },
   pillarCard: {
     backgroundColor: palette.surface,

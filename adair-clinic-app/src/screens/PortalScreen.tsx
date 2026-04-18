@@ -39,7 +39,8 @@ const TABS = [
 export function PortalScreen({ navigation }: Props) {
   const { width } = useWindowDimensions();
   const chartW = Math.min(width - spacing.md * 2, 360);
-  const { isAuthenticated } = useAuth();
+  const { isHydrating, isAuthenticated, userRole, logout } = useAuth();
+  const canAccessPortal = isAuthenticated && userRole === 'PATIENT';
   const { activePortalTab, setActivePortalTab, patientName, accountForm, scores } = useAppState();
   const [checkIn, setCheckIn] = useState<Record<string, number>>({});
   const [expandedSupp, setExpandedSupp] = useState<number | null>(0);
@@ -47,7 +48,7 @@ export function PortalScreen({ navigation }: Props) {
   const [bookingsLoading, setBookingsLoading] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || activePortalTab !== 'dashboard') return;
+    if (!canAccessPortal || activePortalTab !== 'dashboard') return;
     let cancelled = false;
     setBookingsLoading(true);
     void apiRequest<BookingRow[]>('/api/bookings/mine', { auth: true })
@@ -63,7 +64,7 @@ export function PortalScreen({ navigation }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [activePortalTab, isAuthenticated]);
+  }, [activePortalTab, canAccessPortal]);
 
   const greeting = patientName || accountForm.name || 'there';
 
@@ -84,6 +85,44 @@ export function PortalScreen({ navigation }: Props) {
           </Text>
         </View>
 
+        {isHydrating ? (
+          <View style={styles.gateCenter}>
+            <ActivityIndicator color={palette.gold} size="large" />
+          </View>
+        ) : !canAccessPortal ? (
+          <ScrollView contentContainerStyle={styles.gateScroll} keyboardShouldPersistTaps="handled">
+            {isAuthenticated && userRole !== 'PATIENT' ? (
+              <>
+                <Text style={styles.gateTitle}>Patient accounts only</Text>
+                <Text style={styles.gateBody}>
+                  This portal is for people in care as patients. Clinical staff should use Provider access instead.
+                </Text>
+                <Pressable style={styles.primaryBtn} onPress={() => navigation.navigate('Provider')}>
+                  <Text style={styles.primaryBtnText}>Open provider tools</Text>
+                </Pressable>
+                <Pressable style={styles.outlineBtn} onPress={() => void logout()}>
+                  <Text style={styles.outlineBtnText}>Sign out</Text>
+                </Pressable>
+              </>
+            ) : (
+              <>
+                <Text style={styles.gateTitle}>Sign in required</Text>
+                <Text style={styles.gateBody}>
+                  Your care dashboard, messages, labs, and protocol are available after you sign in with your patient
+                  account.
+                </Text>
+                <Pressable style={styles.primaryBtn} onPress={() => navigation.navigate('AccountAuth', { returnTo: 'Portal' })}>
+                  <Text style={styles.primaryBtnText}>Sign in to portal</Text>
+                </Pressable>
+                <Text style={styles.gateHint}>New to the app? On the next screen, choose “Create account” to register as a patient.</Text>
+              </>
+            )}
+            <Pressable style={styles.back} onPress={() => navigation.navigate('Home')}>
+              <Text style={styles.backText}>← Back to landing</Text>
+            </Pressable>
+          </ScrollView>
+        ) : (
+          <>
         <View style={styles.tabBar}>
           <ScrollView
             horizontal
@@ -116,16 +155,6 @@ export function PortalScreen({ navigation }: Props) {
           {activePortalTab === 'dashboard' && (
             <View style={styles.panel}>
               <Text style={styles.panelTitle}>Welcome back, {greeting}</Text>
-              {!isAuthenticated && (
-                <View style={styles.authBanner}>
-                  <Text style={styles.authBannerText}>
-                    Sign in to sync visit requests and assessment data with your care team.
-                  </Text>
-                  <Pressable style={styles.authBannerBtn} onPress={() => navigation.navigate('AccountAuth')}>
-                    <Text style={styles.authBannerBtnText}>Sign in</Text>
-                  </Pressable>
-                </View>
-              )}
               <Text style={styles.panelBody}>
                 Your latest imbalance index from in-app assessments is{' '}
                 <Text style={styles.emph}>{scores.imbalanceScore}</Text>.
@@ -144,32 +173,30 @@ export function PortalScreen({ navigation }: Props) {
               <Pressable style={styles.outlineBtn} onPress={() => navigation.navigate('Booking')}>
                 <Text style={styles.outlineBtnText}>Request a visit</Text>
               </Pressable>
-              {isAuthenticated && (
-                <View style={styles.bookingSection}>
-                  <Text style={styles.panelLabel}>Your visit requests</Text>
-                  {bookingsLoading ? (
-                    <ActivityIndicator color={palette.gold} style={{ marginVertical: 12 }} />
-                  ) : bookings.length === 0 ? (
-                    <Text style={styles.panelBody}>No submitted requests yet. Use “Request a visit” to send one.</Text>
-                  ) : (
-                    bookings.map((b) => (
-                      <View key={b.id} style={styles.bookingCard}>
-                        <Text style={styles.bookingStatus}>{b.status}</Text>
-                        <Text style={styles.bookingWhen}>
-                          {new Date(b.requestedFor).toLocaleString(undefined, {
-                            weekday: 'short',
-                            month: 'short',
-                            day: 'numeric',
-                            hour: 'numeric',
-                            minute: '2-digit',
-                          })}
-                        </Text>
-                        {b.notes ? <Text style={styles.bookingNotes}>{b.notes}</Text> : null}
-                      </View>
-                    ))
-                  )}
-                </View>
-              )}
+              <View style={styles.bookingSection}>
+                <Text style={styles.panelLabel}>Your visit requests</Text>
+                {bookingsLoading ? (
+                  <ActivityIndicator color={palette.gold} style={{ marginVertical: 12 }} />
+                ) : bookings.length === 0 ? (
+                  <Text style={styles.panelBody}>No submitted requests yet. Use “Request a visit” to send one.</Text>
+                ) : (
+                  bookings.map((b) => (
+                    <View key={b.id} style={styles.bookingCard}>
+                      <Text style={styles.bookingStatus}>{b.status}</Text>
+                      <Text style={styles.bookingWhen}>
+                        {new Date(b.requestedFor).toLocaleString(undefined, {
+                          weekday: 'short',
+                          month: 'short',
+                          day: 'numeric',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </Text>
+                      {b.notes ? <Text style={styles.bookingNotes}>{b.notes}</Text> : null}
+                    </View>
+                  ))
+                )}
+              </View>
               <Pressable style={styles.link} onPress={() => Linking.openURL('https://www.adairclinic.com')}>
                 <Text style={styles.linkText}>adairclinic.com</Text>
               </Pressable>
@@ -296,6 +323,8 @@ export function PortalScreen({ navigation }: Props) {
             <Text style={styles.backText}>← Back to landing</Text>
           </Pressable>
         </ScrollView>
+          </>
+        )}
       </SafeAreaView>
     </View>
   );
@@ -458,23 +487,38 @@ const styles = StyleSheet.create({
   suppBullet: { fontFamily: fonts.body, fontSize: 13, color: palette.creamMuted, lineHeight: 20, paddingRight: spacing.md },
   back: { marginTop: spacing.lg, alignItems: 'center' },
   backText: { fontFamily: fonts.body, fontSize: 15, color: palette.creamMuted },
-  authBanner: {
-    borderWidth: 1,
-    borderColor: 'rgba(201,169,110,0.45)',
-    borderRadius: 12,
-    padding: spacing.md,
+  gateCenter: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingVertical: spacing.xl * 2 },
+  gateScroll: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl * 2,
+    maxWidth: 480,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  gateTitle: {
+    fontFamily: fonts.displaySemi,
+    fontSize: 22,
+    color: palette.cream,
+    marginBottom: spacing.sm,
+    textAlign: 'center',
+  },
+  gateBody: {
+    fontFamily: fonts.body,
+    fontSize: 15,
+    lineHeight: 22,
+    color: palette.creamMuted,
+    marginBottom: spacing.lg,
+    textAlign: 'center',
+  },
+  gateHint: {
+    fontFamily: fonts.body,
+    fontSize: 14,
+    lineHeight: 20,
+    color: 'rgba(249,237,232,0.45)',
+    textAlign: 'center',
     marginBottom: spacing.md,
-    backgroundColor: 'rgba(201,169,110,0.1)',
   },
-  authBannerText: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: palette.creamMuted, marginBottom: spacing.sm },
-  authBannerBtn: {
-    alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: palette.gold,
-  },
-  authBannerBtnText: { fontFamily: fonts.bodySemi, fontSize: 14, color: palette.background },
   bookingSection: { marginTop: spacing.md },
   bookingCard: {
     borderWidth: 1,

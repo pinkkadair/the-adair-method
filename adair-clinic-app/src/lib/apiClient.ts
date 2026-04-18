@@ -1,4 +1,5 @@
 import { API_BASE_URL } from '../config/api';
+import { parseSimulatedDemoRole } from '../config/simulatedDemo';
 import { loadSession, saveSession } from './secureSessionStore';
 
 type RequestOptions = {
@@ -43,7 +44,53 @@ async function refreshAccessToken(): Promise<string | null> {
   return payload.accessToken;
 }
 
+type BookingMineRow = {
+  id: string;
+  requestedFor: string;
+  notes: string | null;
+  status: string;
+  createdAt: string;
+};
+
+async function trySimulatedDemoMock<T>(path: string, options: RequestOptions): Promise<T | null> {
+  if (!parseSimulatedDemoRole()) return null;
+  const method = options.method ?? 'GET';
+  const session = await loadSession();
+  if (options.auth && session?.accessToken) return null;
+
+  if (path === '/api/bookings/mine' && method === 'GET') {
+    const now = new Date();
+    const sample: BookingMineRow[] = [
+      {
+        id: 'demo-visit-1',
+        requestedFor: new Date(now.getTime() + 86400000 * 3).toISOString(),
+        notes: 'Simulated demo · follow-up hormone review',
+        status: 'PENDING',
+        createdAt: now.toISOString(),
+      },
+    ];
+    return sample as T;
+  }
+
+  if (path === '/api/bookings' && method === 'POST') {
+    return { id: `demo-booking-${Date.now()}` } as T;
+  }
+
+  if (path === '/api/questionnaire/submissions' && method === 'POST') {
+    return {} as T;
+  }
+
+  if (path === '/api/auth/logout' && method === 'POST') {
+    return {} as T;
+  }
+
+  return null;
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const mocked = await trySimulatedDemoMock<T>(path, options);
+  if (mocked !== null) return mocked;
+
   const method = options.method ?? 'GET';
   const headers: Record<string, string> = { 'Content-Type': 'application/json' };
   let token = '';

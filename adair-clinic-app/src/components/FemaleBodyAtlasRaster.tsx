@@ -69,6 +69,9 @@ type Props = {
 
 const atlasImage = require('../../assets/images/female-body-atlas.png');
 const HOTSPOT_OFFSETS: Partial<Record<OrganKey, { dx: number; dy: number }>> = {
+  /** Nudge brain sparkle cephalad so it reads clearly above the pituitary hotspot. */
+  brain: { dx: 0, dy: -30 },
+  pituitary: { dx: 2, dy: 8 },
   liver: { dx: 18, dy: -22 },
   pancreas: { dx: -18, dy: 6 },
   adrenal: { dx: -26, dy: -18 },
@@ -231,8 +234,10 @@ export function FemaleBodyAtlasRaster({
                       alignSelf: 'center',
                       borderColor: organ.color,
                       backgroundColor: organ.color,
-                      opacity: isPreview ? Math.min(0.55, alpha + 0.14 + previewFlash * 0.16) : alpha,
-                      borderWidth: isPreview ? 3.4 : isActive ? 3 : 2,
+                      opacity: isPreview
+                        ? Math.min(0.88, alpha + 0.28 + previewFlash * 0.42)
+                        : alpha,
+                      borderWidth: isPreview ? 4 : isActive ? 3.2 : 2,
                     },
                   ]}
                 />
@@ -248,31 +253,39 @@ export function FemaleBodyAtlasRaster({
               const offset = HOTSPOT_OFFSETS[sys] ?? { dx: 0, dy: 0 };
               const x = base.x + offset.dx;
               const y = base.y + offset.dy;
-              const isActive = activeOrganSystem === sys;
-              const isPreview = previewOrganSystem === sys;
-              return (
-                <Pressable
-                  key={`patient-star-${sys}`}
-                  accessibilityLabel={`Open ${m.label}`}
-                  accessibilityHint="Opens detail and pathway options"
-                  style={[
-                    styles.sparkleCue,
-                    styles.sparkleLayer,
-                    {
-                      left: x - 10,
-                      top: y - 10,
-                      borderColor: isPreview || isActive ? `${col}CC` : `${col}88`,
-                      shadowColor: col,
-                      opacity: isPreview ? 0.96 : 0.86,
-                      transform: [{ scale: isPreview ? 1.06 + previewFlash * 0.08 : 1 }],
-                    },
-                  ]}
-                  hitSlop={12}
-                  onPress={() => onOrganClick?.(sys)}
-                >
-                  <Text style={[styles.sparkleText, { color: col }]}>✦</Text>
-                </Pressable>
-              );
+                const isActive = activeOrganSystem === sys;
+                const isPreview = previewOrganSystem === sys;
+                const starLift = isPreview || isActive ? 1.12 + previewFlash * 0.14 : 1;
+                return (
+                  <Pressable
+                    key={`patient-star-${sys}`}
+                    accessibilityLabel={`Open ${m.label}`}
+                    accessibilityHint="Opens detail and pathway options"
+                    style={[
+                      styles.sparkleCue,
+                      styles.sparkleLayer,
+                      {
+                        left: x - 14,
+                        top: y - 14,
+                        width: 28,
+                        height: 28,
+                        borderRadius: 14,
+                        borderColor: isPreview || isActive ? `${col}FF` : `${col}DD`,
+                        borderWidth: isPreview ? 2.4 : isActive ? 2 : 1.6,
+                        backgroundColor: isPreview || isActive ? 'rgba(8,12,24,0.55)' : 'rgba(3,7,18,0.82)',
+                        shadowColor: col,
+                        shadowOpacity: isPreview || isActive ? 0.95 : 0.75,
+                        shadowRadius: isPreview ? 16 : 12,
+                        opacity: isPreview ? 1 : isActive ? 0.98 : 0.92,
+                        transform: [{ scale: starLift }],
+                      },
+                    ]}
+                    hitSlop={12}
+                    onPress={() => onOrganClick?.(sys)}
+                  >
+                    <Text style={[styles.sparkleText, { color: isPreview || isActive ? '#FFF8F0' : col }]}>✦</Text>
+                  </Pressable>
+                );
             })}
 
           {variant === 'provider' &&
@@ -294,16 +307,23 @@ export function FemaleBodyAtlasRaster({
                     styles.sparkleLayer,
                     styles.providerSparkleCue,
                     {
-                      left: base.x + offset.dx - 10,
-                      top: base.y + offset.dy - 10,
-                      borderColor: isActive ? `${col}CC` : `${col}88`,
-                      opacity: isActive ? 0.96 : 0.78,
-                      transform: [{ scale: isActive ? 1.08 : 1 }],
+                      left: base.x + offset.dx - 14,
+                      top: base.y + offset.dy - 14,
+                      width: 28,
+                      height: 28,
+                      borderRadius: 14,
+                      borderColor: isActive ? `${col}FF` : `${col}DD`,
+                      borderWidth: isActive ? 2.2 : 1.6,
+                      backgroundColor: isActive ? 'rgba(8,12,24,0.55)' : 'rgba(3,7,18,0.82)',
+                      opacity: isActive ? 1 : 0.9,
+                      transform: [{ scale: isActive ? 1.12 : 1 }],
                       shadowColor: col,
+                      shadowOpacity: isActive ? 0.95 : 0.78,
+                      shadowRadius: isActive ? 16 : 11,
                     },
                   ]}
                 >
-                  <Text style={[styles.sparkleText, { color: col }]}>✦</Text>
+                  <Text style={[styles.sparkleText, { color: isActive ? '#FFF8F0' : col }]}>✦</Text>
                 </Pressable>
               );
             })}
@@ -316,8 +336,8 @@ export function FemaleBodyAtlasRaster({
                 const center = atlasCoordToScreen(organ.cx, organ.cy, layout);
                 const rw = (organ.rx / ATLAS_VIEW_W) * layout.drawW;
                 const rh = (organ.ry / ATLAS_VIEW_H) * layout.drawH;
-                const ringW = rw * 2 + 20 + (pulse % 12) * 2;
-                const ringH = rh * 2 + 20 + (pulse % 12) * 2;
+                const ringW = rw * 2 + 22 + (pulse % 14) * 2.5;
+                const ringH = rh * 2 + 22 + (pulse % 14) * 2.5;
                 return (
                   <View
                     key={`pulse-${organ.id}`}
@@ -330,6 +350,8 @@ export function FemaleBodyAtlasRaster({
                         width: ringW,
                         height: ringH,
                         borderColor: organ.color,
+                        borderWidth: 2.25,
+                        opacity: 0.62 + (pulse % 8) * 0.04,
                       },
                     ]}
                   />
@@ -432,21 +454,24 @@ const styles = StyleSheet.create({
   },
   sparkleCue: {
     position: 'absolute',
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.2,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.6,
     backgroundColor: 'rgba(3,7,18,0.78)',
     alignItems: 'center',
     justifyContent: 'center',
     shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.6,
-    shadowRadius: 8,
+    shadowOpacity: 0.75,
+    shadowRadius: 12,
   },
   sparkleText: {
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: '900',
-    lineHeight: 13,
+    lineHeight: 16,
+    textShadowColor: 'rgba(0,0,0,0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
   providerSparkleCue: {
     opacity: 0.78,
@@ -454,8 +479,8 @@ const styles = StyleSheet.create({
   pulseRing: {
     position: 'absolute',
     borderRadius: 999,
-    borderWidth: 1.5,
-    opacity: 0.45,
+    borderWidth: 2,
+    opacity: 0.58,
   },
   labelBubble: {
     position: 'absolute',

@@ -1,3 +1,5 @@
+import type { RouteProp } from '@react-navigation/native';
+import { useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useCallback, useState } from 'react';
 import {
@@ -14,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MeshBackground } from '../components/MeshBackground';
+import { parseSimulatedDemoRole } from '../config/simulatedDemo';
 import { useAuth } from '../context/AuthContext';
 import type { RootStackParamList } from '../navigation/types';
 import { fonts } from '../theme/typography';
@@ -26,7 +29,10 @@ type Props = {
 type Mode = 'login' | 'register';
 
 export function AccountAuthScreen({ navigation }: Props) {
-  const { login, register, logout, isAuthenticated, userEmail } = useAuth();
+  const route = useRoute<RouteProp<RootStackParamList, 'AccountAuth'>>();
+  const returnTo = route.params?.returnTo;
+  const { login, register, logout, resumeSimulatedDemo, isAuthenticated, userEmail, isSimulatedDemo } = useAuth();
+  const demoRoleConfigured = Boolean(parseSimulatedDemoRole());
   const [mode, setMode] = useState<Mode>('login');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -49,14 +55,18 @@ export function AccountAuthScreen({ navigation }: Props) {
       } else {
         await register(fullName.trim(), email.trim(), password);
       }
-      navigation.navigate('Home');
+      if (returnTo === 'Portal') {
+        navigation.navigate('Portal');
+      } else {
+        navigation.navigate('Home');
+      }
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Something went wrong';
       Alert.alert(mode === 'login' ? 'Sign in failed' : 'Sign up failed', message);
     } finally {
       setBusy(false);
     }
-  }, [email, fullName, login, mode, navigation, password, register]);
+  }, [email, fullName, login, mode, navigation, password, register, returnTo]);
 
   return (
     <View style={styles.root}>
@@ -73,16 +83,41 @@ export function AccountAuthScreen({ navigation }: Props) {
               Sign in to sync questionnaire results and bookings with the clinic backend. New accounts are patient
               accounts; staff access is provisioned separately.
             </Text>
+            {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+              <Text style={styles.devHint}>
+                Local backend: run `npm run dev` in `backend/` and `npm run prisma:seed` once. Try patient@adairclinic.com
+                / PatientPass123! or provider@adairclinic.com / ProviderPass123!
+              </Text>
+            ) : null}
+
+            {demoRoleConfigured && (isSimulatedDemo || !isAuthenticated) ? (
+              <Text style={styles.demoBanner}>
+                Simulated demo: set EXPO_PUBLIC_SIMULATED_DEMO to `patient` or `provider` in `.env`, restart Expo. No
+                backend required. End simulated demo ends the session until you tap resume below.
+              </Text>
+            ) : null}
+
+            {demoRoleConfigured && !isAuthenticated ? (
+              <Pressable style={styles.primaryBtn} onPress={() => void resumeSimulatedDemo()}>
+                <Text style={styles.primaryBtnText}>Resume simulated demo</Text>
+              </Pressable>
+            ) : null}
 
             {isAuthenticated && userEmail ? (
               <View style={styles.card}>
-                <Text style={styles.signedLabel}>Signed in</Text>
+                <Text style={styles.signedLabel}>{isSimulatedDemo ? 'Simulated demo' : 'Signed in'}</Text>
                 <Text style={styles.signedEmail}>{userEmail}</Text>
+                {isSimulatedDemo ? (
+                  <Text style={styles.demoInCard}>
+                    API calls for visits and questionnaire sync use local mocks. Use a real account after unsetting
+                    EXPO_PUBLIC_SIMULATED_DEMO.
+                  </Text>
+                ) : null}
                 <Pressable style={styles.primaryBtn} onPress={() => navigation.goBack()}>
                   <Text style={styles.primaryBtnText}>Done</Text>
                 </Pressable>
                 <Pressable style={styles.textBtn} onPress={() => void logout()}>
-                  <Text style={styles.textBtnLabel}>Sign out</Text>
+                  <Text style={styles.textBtnLabel}>{isSimulatedDemo ? 'End simulated demo' : 'Sign out'}</Text>
                 </Pressable>
               </View>
             ) : (
@@ -157,7 +192,38 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: { fontFamily: fonts.display, fontSize: 28, color: palette.cream, marginBottom: spacing.sm },
-  sub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: palette.creamMuted, marginBottom: spacing.lg },
+  sub: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: palette.creamMuted, marginBottom: spacing.sm },
+  devHint: {
+    fontFamily: fonts.body,
+    fontSize: 12,
+    lineHeight: 18,
+    color: 'rgba(201,169,110,0.85)',
+    marginBottom: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(201,169,110,0.35)',
+    backgroundColor: 'rgba(201,169,110,0.08)',
+  },
+  demoBanner: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: palette.creamMuted,
+    marginBottom: spacing.md,
+    padding: spacing.sm,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(129, 200, 255, 0.35)',
+    backgroundColor: 'rgba(129, 200, 255, 0.08)',
+  },
+  demoInCard: {
+    fontFamily: fonts.body,
+    fontSize: 13,
+    lineHeight: 19,
+    color: palette.creamMuted,
+    marginBottom: spacing.sm,
+  },
   segment: { flexDirection: 'row', gap: 8, marginBottom: spacing.md },
   segmentBtn: {
     flex: 1,

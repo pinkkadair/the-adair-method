@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/apiClient';
+import { isSimulatedDemoSuppressed, parseSimulatedDemoRole, setSimulatedDemoSuppressed } from '../config/simulatedDemo';
 import { clearSession, loadSession, saveSession } from '../lib/secureSessionStore';
 
 type UserRole = 'PATIENT' | 'PROVIDER' | 'ADMIN';
@@ -19,9 +20,11 @@ type AuthState = {
   isAuthenticated: boolean;
   userEmail: string | null;
   userRole: UserRole | null;
+  isSimulatedDemo: boolean;
   login: (email: string, password: string) => Promise<void>;
   register: (fullName: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  resumeSimulatedDemo: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -35,19 +38,45 @@ async function persistAuthSession(session: AuthSession) {
   });
 }
 
+function demoEmailForRole(role: UserRole): string {
+  if (role === 'PROVIDER' || role === 'ADMIN') return 'demo-provider@adair.local';
+  return 'demo-patient@adair.local';
+}
+
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isHydrating, setIsHydrating] = useState(true);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<UserRole | null>(null);
+  const [isSimulatedDemo, setIsSimulatedDemo] = useState(false);
 
   useEffect(() => {
-    loadSession()
-      .then((session) => {
-        if (!session) return;
-        setUserEmail(session.userEmail);
-        setUserRole(session.userRole as UserRole);
-      })
-      .finally(() => setIsHydrating(false));
+    let cancelled = false;
+    (async () => {
+      try {
+        const session = await loadSession();
+        if (cancelled) return;
+        if (session?.accessToken) {
+          setUserEmail(session.userEmail);
+          setUserRole(session.userRole as UserRole);
+          setIsSimulatedDemo(false);
+          return;
+        }
+
+        const demoRole = parseSimulatedDemoRole();
+        const suppressed = await isSimulatedDemoSuppressed();
+        if (cancelled) return;
+        if (demoRole && !suppressed) {
+          setUserEmail(demoEmailForRole(demoRole));
+          setUserRole(demoRole);
+          setIsSimulatedDemo(true);
+        }
+      } finally {
+        if (!cancelled) setIsHydrating(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
@@ -58,6 +87,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await persistAuthSession(session);
     setUserEmail(session.user.email);
     setUserRole(session.user.role);
+    setIsSimulatedDemo(false);
+    await setSimulatedDemoSuppressed(false);
   }, []);
 
   const register = useCallback(async (fullName: string, email: string, password: string) => {
@@ -68,6 +99,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await persistAuthSession(session);
     setUserEmail(session.user.email);
     setUserRole(session.user.role);
+    setIsSimulatedDemo(false);
+    await setSimulatedDemoSuppressed(false);
   }, []);
 
   const logout = useCallback(async () => {
@@ -81,6 +114,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await clearSession();
     setUserEmail(null);
     setUserRole(null);
+    setIsSimulatedDemo(false);
+    if (parseSimulatedDemoRole()) {
+      await setSimulatedDemoSuppressed(true);
+    }
+  }, []);
+
+  const resumeSimulatedDemo = useCallback(async () => {
+    const demoRole = parseSimulatedDemoRole();
+    if (!demoRole) return;
+    await setSimulatedDemoSuppressed(false);
+    setUserEmail(demoEmailForRole(demoRole));
+    setUserRole(demoRole);
+    setIsSimulatedDemo(true);
   }, []);
 
   const value = useMemo<AuthState>(
@@ -89,11 +135,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       isAuthenticated: Boolean(userEmail && userRole),
       userEmail,
       userRole,
+      isSimulatedDemo,
       login,
       register,
       logout,
+      resumeSimulatedDemo,
     }),
-    [isHydrating, login, logout, register, userEmail, userRole],
+    [isHydrating, isSimulatedDemo, login, logout, register, resumeSimulatedDemo, userEmail, userRole],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

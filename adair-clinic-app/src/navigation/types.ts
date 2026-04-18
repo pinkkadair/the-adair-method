@@ -1,6 +1,6 @@
 export type RootStackParamList = {
   Home: undefined;
-  AccountAuth: undefined;
+  AccountAuth: { returnTo?: 'Portal' };
   ScreenerIntro: undefined;
   ScreenerQuestions: undefined;
   ScreenerResults: { responses: Record<string, number> };

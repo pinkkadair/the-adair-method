@@ -88,9 +88,9 @@ export function VisualizationScreen({ navigation }: Props) {
     let tick = 0;
     previewIntervalRef.current = setInterval(() => {
       tick += 1;
-      const wave = (Math.sin((tick / 6) * Math.PI) + 1) / 2;
+      const wave = (Math.sin((tick / 3.5) * Math.PI) + 1) / 2;
       setPreviewFlash(wave);
-    }, 120);
+    }, 80);
 
     previewTimeoutRef.current = setTimeout(() => {
       if (previewIntervalRef.current) {
