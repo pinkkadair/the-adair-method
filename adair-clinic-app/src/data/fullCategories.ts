@@ -1,0 +1,106 @@
+export const FULL_CATEGORIES = [
+  {
+    id: 'general',
+    title: 'I. General Symptoms',
+    type: 'severity' as const,
+    questions: [
+      { text: 'Rate the severity of your persistent fatigue or low energy', systems: ['brain', 'pituitary', 'thyroid', 'adrenal', 'pancreas'] },
+      { text: 'Rate your difficulty losing weight or unexplained weight gain despite diet/exercise', systems: ['thyroid', 'liver', 'pancreas'] },
+      { text: 'Rate sleep disturbances: insomnia, waking at night, or non-restorative sleep', systems: ['brain', 'pituitary', 'adrenal'] },
+      { text: 'Rate brain fog and difficulty concentrating', systems: ['brain', 'pituitary', 'thyroid', 'liver'] },
+      { text: 'Rate mood changes, irritability, or emotional sensitivity unlike your baseline', systems: ['brain', 'pituitary', 'ovaries'] },
+      { text: 'Rate feelings of being overwhelmed or inability to cope with normal stress', systems: ['adrenal', 'brain', 'pituitary'] },
+      { text: 'Rate your level of general inflammation — joint stiffness, puffiness, or swelling', systems: ['gut', 'liver', 'pancreas'] },
+    ],
+  },
+  {
+    id: 'reproductive',
+    title: 'II. Reproductive & Menstrual Health',
+    type: 'severity' as const,
+    questions: [
+      { text: 'Rate irregular, unpredictable, or shifting menstrual cycles', systems: ['ovaries', 'uterus'] },
+      { text: 'Rate heavy or prolonged menstrual bleeding (soaking through protection)', systems: ['uterus', 'ovaries'] },
+      { text: 'Rate very light periods, spotting, or missed cycles', systems: ['ovaries', 'uterus', 'thyroid'] },
+      { text: 'Rate severe PMS: bloating, breast tenderness, cramping, mood swings in days before period', systems: ['ovaries', 'brain', 'pituitary', 'liver'] },
+      { text: 'Rate decreased sexual desire or complete loss of libido', systems: ['ovaries', 'brain', 'pituitary', 'adrenal'] },
+      { text: 'Rate vaginal dryness, pain with intercourse, or reduced lubrication', systems: ['ovaries', 'uterus'] },
+      { text: 'Have you been diagnosed with, or do you suspect, uterine fibroids?', systems: ['uterus', 'ovaries', 'liver'], yesno: true },
+      { text: 'Have you been diagnosed with, or do you suspect, endometriosis?', systems: ['uterus', 'ovaries', 'gut'], yesno: true },
+      { text: 'Have you been diagnosed with, or do you suspect, PCOS (Polycystic Ovarian Syndrome)?', systems: ['ovaries', 'adrenal', 'liver', 'pancreas'], yesno: true },
+    ],
+  },
+  {
+    id: 'physical',
+    title: 'III. Physical Symptoms',
+    type: 'severity' as const,
+    questions: [
+      { text: 'Rate hair thinning, hair loss, or changes in hair texture', systems: ['thyroid', 'ovaries', 'skin'] },
+      { text: 'Rate acne (especially jawline/chin), dry skin patches, or sudden rosacea', systems: ['ovaries', 'liver', 'skin'] },
+      { text: 'Rate hot flash severity — sudden waves of heat, flushing, or sweating', systems: ['ovaries', 'adrenal', 'brain', 'pituitary'] },
+      { text: 'Rate night sweats — waking drenched requiring clothing or sheet changes', systems: ['ovaries', 'adrenal', 'brain', 'pituitary'] },
+      { text: 'Rate joint pain, stiffness, or inflammation (especially morning stiffness)', systems: ['bones', 'liver'] },
+      { text: 'Rate frequency and severity of headaches or menstrual migraines', systems: ['brain', 'pituitary', 'ovaries', 'adrenal'] },
+      { text: 'Rate bloating, digestive discomfort, or IBS-like symptoms', systems: ['gut', 'liver', 'ovaries', 'pancreas'] },
+      { text: 'Rate breast tenderness, fullness, or fibrocystic breast changes', systems: ['ovaries', 'liver'] },
+    ],
+  },
+  {
+    id: 'emotional',
+    title: 'IV. Emotional & Cognitive',
+    type: 'severity' as const,
+    questions: [
+      { text: 'Rate anxiety, racing thoughts, or panic attacks', systems: ['brain', 'pituitary', 'adrenal'] },
+      { text: 'Rate depression, persistent sadness, or loss of interest in things you loved', systems: ['brain', 'pituitary', 'ovaries'] },
+      {
+        text: 'Rate emotional volatility — sudden rage, tearfulness, or mood swings that feel out of proportion',
+        systems: ['brain', 'pituitary', 'adrenal', 'ovaries'],
+      },
+      { text: 'Rate memory problems — forgetting words, names, or recent events', systems: ['brain', 'pituitary', 'thyroid'] },
+      { text: 'Rate difficulty with focus, task completion, or executive function', systems: ['brain', 'pituitary', 'thyroid', 'adrenal'] },
+    ],
+  },
+  {
+    id: 'systemic',
+    title: 'V. Metabolic & Systemic',
+    type: 'severity' as const,
+    questions: [
+      { text: 'Rate blood sugar crashes, intense carb or sugar cravings, or reactive hypoglycemia', systems: ['adrenal', 'liver', 'thyroid', 'pancreas'] },
+      { text: 'Rate changes in cholesterol or triglycerides without major dietary change', systems: ['liver', 'ovaries', 'pancreas'] },
+      { text: 'Rate chronic inflammation, autoimmune flares, or joint swelling', systems: ['gut', 'liver', 'pancreas'] },
+      {
+        text: 'Rate metabolism feeling "broken" — cold intolerance, extreme fatigue, inability to lose weight',
+        systems: ['thyroid', 'liver', 'pancreas'],
+      },
+      { text: 'Rate puffiness, water retention, or unexplained facial swelling', systems: ['thyroid', 'liver', 'adrenal', 'pancreas'] },
+    ],
+  },
+  {
+    id: 'family',
+    title: 'VI. Family History F.A.M.I.L.Y.',
+    type: 'binary' as const,
+    questions: [
+      {
+        text: 'F — Female: Mother, sister, or grandmother with PCOS, endometriosis, fibroids, or early menopause?',
+        systems: ['ovaries', 'uterus'],
+        yesno: true,
+      },
+      {
+        text: "A — Adrenal/Thyroid: Family history of thyroid disease, Hashimoto's, or adrenal conditions?",
+        systems: ['thyroid', 'adrenal'],
+        yesno: true,
+      },
+      { text: 'M — Metabolic: Family history of diabetes, obesity, or metabolic syndrome?', systems: ['thyroid', 'liver', 'pancreas'], yesno: true },
+      {
+        text: 'I — Instances of HRT: Mother or grandmother used hormone therapy or had surgical menopause?',
+        systems: ['ovaries', 'brain', 'pituitary'],
+        yesno: true,
+      },
+      { text: 'L — Longevity: Have you been experiencing these symptoms for 6+ months?', systems: ['brain', 'pituitary', 'ovaries', 'thyroid'], yesno: true },
+      {
+        text: 'Y — Your patterns: Hysterectomies, oophorectomies, breast cancer, or ovarian cancer in family?',
+        systems: ['ovaries', 'uterus', 'brain', 'pituitary'],
+        yesno: true,
+      },
+    ],
+  },
+] as const;
